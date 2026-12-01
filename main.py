@@ -100,7 +100,7 @@ class Game:
         #self.player = Player(self,12,12) 
         #self.cactus = Wall(self,10,10)
         #self.enemy = Mob(self,12,12)
-
+        self.freeze_frames = 0
         #based on the tilemap generates the position for everything
         for row, tiles in enumerate(self.map.data):
             for col, tile, in enumerate(tiles):
@@ -163,6 +163,9 @@ class Game:
         self.screen.blit(text_surface, text_rect)
 
     def update(self): #refreshes to make sure our sprites are moving, this is mostly the back end stuff like checking for collisions or moving when we press buttons
+        if self.freeze_frames > 0:
+            self.freeze_frames -= 1
+            return
         self.all_sprites.update()
     
     def draw(self): #this is the method that draws everything including player, walls
