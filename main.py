@@ -65,6 +65,10 @@ class Game:
         self.clock = pg.time.Clock()
         self.high_score  = 0
         self.score = 0
+        self.freeze_time = 0
+        self.game_time = 0
+    def hitstop(self,seconds): #this was inspired by Ultrakill
+        self.freeze_time = seconds
 
     def load_data(self,map): #function responsible for opening up paths so we can access all the data
         self.game_dir = path.dirname(__file__)
@@ -100,7 +104,7 @@ class Game:
         #self.player = Player(self,12,12) 
         #self.cactus = Wall(self,10,10)
         #self.enemy = Mob(self,12,12)
-        self.freeze_frames = 0
+
         #based on the tilemap generates the position for everything
         for row, tiles in enumerate(self.map.data):
             for col, tile, in enumerate(tiles):
@@ -163,20 +167,35 @@ class Game:
         self.screen.blit(text_surface, text_rect)
 
     def update(self): #refreshes to make sure our sprites are moving, this is mostly the back end stuff like checking for collisions or moving when we press buttons
-        if self.freeze_frames > 0:
-            self.freeze_frames -= 1
-            return
+        if self.freeze_time > 0:
+            self.freeze_time -= self.dt 
+            for s in self.all_sprites:
+                shift_cooldowns(s, self.dt)
+            return #premature stop 
+        self.game_time += self.dt * 1000
         self.all_sprites.update()
-    
+
     def draw(self): #this is the method that draws everything including player, walls
         self.screen.fill(BGCOLOR)
         self.all_sprites.draw(self.screen) #draws our player
         #this order matters, first things are on the bottom because they are the 'first' to be drawn
         #the last lines in this method are drawn on top
-        self.draw_text("Frames per second: " + str(floor(1/self.dt)), 24, WHITE, WIDTH/2, HEIGHT/4) #all the different texts 
-        self.draw_text("Coins:" + str(self.player.coins), 24, WHITE, WIDTH/2, HEIGHT/4 + 20)
-        self.draw_text("Score:" + str(self.score), 24, WHITE, WIDTH/2, HEIGHT/4 + 40)
-        self.draw_text("High Score" + str(self.high_score), 24, WHITE, WIDTH/2, HEIGHT/4 + 60)
+        #self.draw_text("Frames per second: " + str(floor(1/self.dt)), 24, WHITE, WIDTH/2, HEIGHT/4) #all the different texts 
+        #self.draw_text("Coins:" + str(self.player.coins), 24, WHITE, WIDTH/2, HEIGHT/4 + 20)
+        #self.draw_text("Score:" + str(self.score), 24, WHITE, WIDTH/2, HEIGHT/4 + 40)
+        #self.draw_text("High Score" + str(self.high_score), 24, WHITE, WIDTH/2, HEIGHT/4 + 60)
+
+        if self.freeze_time > 0.65: #i only let it happen for a little bit at the timer's first frames
+
+            inv = pg.Surface(self.screen.get_size())#a new overlay screen
+            inv.fill(((255,255,255)))#defining the colors of my temporary new layer
+            inv.blit(self.screen, (0,0), special_flags = pg.BLEND_RGBA_SUB) #i'm going to copy the screen onto it with BLEND
+            #blend learned from perplexity ai which basically subtracts the pixel color from what's on the og screen, which creates that inverted feel
+
+            inv.set_alpha(150)
+            #i wanted to make it a bit less jarring so now its transparent
+            self.screen.blit(inv, (0,0))
+            #time for actually drawing my invert
         pg.display.flip()
 
 

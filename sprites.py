@@ -197,15 +197,19 @@ class Player(Sprite):
         self.dash_cooldown = Cooldown()
         self.dash_cooldown.event_time = -self.delay
         self.stamina = 3
+        self.dash_freeze = 0.05
+
         self.parrying = False
         self.parry_time = 0.20
         self.parry_delay = 0.8
         self.parry_timer = Cooldown()
         self.parry_cooldown = Cooldown()
+        self.parry_freeze = 0.75
         self.parry_cooldown.event_time = -self.parry_delay
         #following variables for coyote time to make jumps less punishing on time
         self.coyote_time = 0.1
         self.coyote_timer = 0 
+        self.freeze_time = 0
 
   
     def get_keys(self):
@@ -242,7 +246,7 @@ class Player(Sprite):
         #if self.vel.x != 0 and self.vel.y != 0:
             #self.vel *= 0.7071
     def parry(self):
-        self.parry_cooldown.ticking()
+        self.parry_cooldown.ticking() 
         if self.parrying or self.parry_cooldown.delta < self.parry_delay:
             return #same pattern, reject when cooldown not yet refreshed
         self.parrying = True
@@ -252,9 +256,11 @@ class Player(Sprite):
 
 
     def dash(self):
+        
         self.dash_cooldown.ticking()
         if self.dashing or self.dash_cooldown.delta < self.delay:
             return
+        self.freeze_time = self.dash_freeze
         self.dashing = True #checking if im left or right, won't be allowing vertical dashes
         if self.facing == "right":
             self.dash_dir = 1
@@ -262,7 +268,7 @@ class Player(Sprite):
             self.dash_dir = -1
         self.dash_timer.start() #going to have a cooldown for dashing too
         self.dash_cooldown.start()
-        self.game.freeze_frames = 3 #this just makes the dash more noticable, it was a suggestion from Perplexity AI
+        #self.game.freeze_frames = 3 this just makes the dash more noticable, it was a suggestion from Perplexity AI
     
     def animate(self):
         #time element used
@@ -320,7 +326,8 @@ class Player(Sprite):
                 if aim.length() > 0:
                     p.vel = aim.normalize()
                 p.speed *= 1.5
-                self.game.freeze_frames = 5
+                self.game.hitstop(self.parry_freeze)
+
 
     def shoot(self):
         #same sequence used in the jump method
@@ -337,7 +344,10 @@ class Player(Sprite):
         self.shoot_cooldown.start()
         
     def update(self):
-
+        if self.freeze_time > 0:
+            self.freeze_time -= self.game.dt
+            shift_cooldowns(self, self.game.dt)
+            return
 
         self.animate()
 

@@ -41,3 +41,8 @@ class Cooldown: # what checks time between different events, used by the particl
         self.delta = 0
     #essentially we do cooldown.start to start our cooldown
     #reset to zero for each time we start
+def shift_cooldowns(sprite, amount):#to store my cooldowns as gamewide or player specific freeze frames are happening
+    for value in vars(sprite).values(): #a method i leanred from Perplexity that finds values of all my cooldowns
+        if isinstance(value, Cooldown):
+            value.event_time += amount
+        #because vars brings a lot of different values and variables, i need to check if it is specifically a cooldown
